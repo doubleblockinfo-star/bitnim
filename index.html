@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BitNimbus | High-Frequency Bitcoin Generation</title>
+    <style>
+        :root {
+            --primary: #00ff88;
+            --primary-dark: #00cc6a;
+            --bg-dark: #0a0b0e;
+            --bg-card: #14161f;
+            --text-main: #ffffff;
+            --text-muted: #8b9bb4;
+            --error: #ff4d4d;
+            --success: #00ff88;
+            --border: #2a2d3a;
+            --payout-bg: #0f1116;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding-top: 40px;
+            background-image: radial-gradient(circle at 50% 0%, #1a2c24 0%, var(--bg-dark) 70%);
+        }
+
+        .container {
+            width: 100%;
+            max-width: 480px;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .logo {
+            font-size: 2rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+            color: var(--text-main);
+            text-transform: uppercase;
+        }
+
+        .logo span {
+            color: var(--primary);
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-top: 5px;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), #00ccff);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        input[type="text"], input[type="number"] {
+            width: 100%;
+            padding: 14px;
+            background: #0f1116;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-main);
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            border: none;
+            border-radius: 8px;
+            color: #000;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 255, 136, 0.3);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: #2a2d3a;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #3a3d4a;
+            box-shadow: none;
+        }
+
+        /* Live Payouts Section */
+        .payout-section {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .payout-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .payout-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .live-indicator {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.8rem;
+            color: var(--success);
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            background-color: var(--success);
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .payout-list {
+            max-height: 150px;
+            overflow-y: auto;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--payout-bg);
+        }
+
+        .payout-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 15px;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.85rem;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .payout-item:last-child {
+            border-bottom: none;
+        }
+
+        .payout-address {
+            font-family: monospace;
+            color: var(--text-muted);
+            max-width: 120px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .payout-amount {
+            color: var(--success);
+            font-weight: 600;
+        }
+
+        .payout-status {
+            color: var(--text-muted);
+            font-size: 0.75rem;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Referral Section */
+        .referral-section {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .referral-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: var(--text-main);
+        }
+
+        .referral-desc {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            margin-bottom: 15px;
+            line-height: 1.4;
+        }
+
+        .referral-link-box {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .referral-input {
+            flex-grow: 1;
+        }
+
+        .copy-btn {
+            padding: 0 15px;
+            background: var(--border);
+            border: none;
+            border-radius: 8px;
+            color: var(--text-main);
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .copy-btn:hover {
+            background: #3a3d4a;
+        }
+
+        /* Loader & States */
+        .hidden {
+            display: none;
+        }
+
+        .loader {
+            border: 3px solid #2a2d3a;
+            border-top: 3px solid var(--primary);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .status-message {
+            text-align: center;
+            margin-top: 15px;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        .error-msg {
+            color: var(--error);
+            text-align: center;
+            margin-top: 15px;
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
+
+        .success-box {
+            text-align: center;
+        }
+
+        .amount-display {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin: 10px 0;
+        }
+
+        /* Payment Section Styles */
+        .payment-section {
+            background: #0f1116;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .qr-container {
+            margin-bottom: 15px;
+        }
+
+        .qr-code {
+            width: 150px;
+            height: 150px;
+            background: white;
+            padding: 10px;
+            border-radius: 8px;
+            margin: 0 auto;
+        }
+
+        .wallet-display {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #14161f;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            margin-top: 10px;
+        }
+
+        .wallet-text {
+            font-family: monospace;
+            font-size: 0.85rem;
+            color: var(--text-main);
+            word-break: break-all;
+            flex-grow: 1;
+            margin-right: 10px;
+        }
+
+        .copy-small-btn {
+            background: var(--primary);
+            color: #000;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.8rem;
+            white-space: nowrap;
+        }
+
+        .copy-small-btn:hover {
+            background: var(--primary-dark);
+        }
+
+        .fee-info {
+            background: rgba(0, 255, 136, 0.1);
+            border: 1px solid rgba(0, 255, 136, 0.2);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+            color: var(--primary);
+        }
+
+        .timer {
+            font-weight: bold;
+            color: var(--error);
+        }
+
+        /* Footer */
+        footer {
+            margin-top: 30px;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            padding-bottom: 20px;
+        }
+
+        .footer-links a {
+            color: var(--text-muted);
+            text-decoration: none;
+            margin: 0 10px;
+        }
+
+        .footer-links a:hover {
+            color: var(--primary);
+        }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+            z-index: 1000;
+        }
+        
+        .toast.show {
+            opacity: 1;
+        }
+
+        /* Scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f1116; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2a2d3a; 
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3a3d4a; 
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <div class="logo">Bit<span>Nimbus</span></div>
+            <div class="subtitle">Next-Gen Bitcoin Generation Protocol</div>
+        </header>
+
+        <!-- Main Generator Card -->
+        <div class="card" id="main-card">
+            <!-- Step 1: Initial Entry -->
+            <div id="step-1">
+                <h2 style="margin-bottom: 20px; font-size: 1.2rem;">Initialize Generator</h2>
+                <div class="form-group">
+                    <label for="user-wallet">Your Bitcoin Wallet Address</label>
+                    <input type="text" id="user-wallet" placeholder="e.g., bc1q... or 1A1zP1..." autocomplete="off">
+                </div>
+                <button class="btn" onclick="startGeneration()">Start Generation</button>
+                <div class="status-message" id="status-1"></div>
+            </div>
+
+            <!-- Step 2: Processing -->
+            <div id="step-2" class="hidden">
+                <div class="loader"></div>
+                <p style="text-align: center; color: var(--text-muted);">Connecting to Blockchain Nodes...</p>
+                <p style="text-align: center; color: var(--text-muted); font-size: 0.8rem; margin-top: 10px;" id="processing-text">Verifying network hash rate...</p>
+            </div>
+
+            <!-- Step 3: Success & Fee -->
+            <div id="step-3" class="hidden">
+                <div class="success-box">
+                    <p style="color: var(--text-muted); font-size: 0.9rem;">GENERATION COMPLETE</p>
+                    <div class="amount-display" id="generated-amount">0.00000000 BTC</div>
+                    <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 20px;">Funds are ready for withdrawal.</p>
+                    
+                    <div class="fee-info">
+                        <strong>Processing Fee Required</strong><br>
+                        To claim these funds, a small network fee is required.
+                        <br><br>
+                        <span id="fee-amount">0.00000000 BTC</span>
+                    </div>
+
+                    <!-- New Payment Section with QR and Copy -->
+                    <div class="payment-section">
+                        <div class="qr-container">
+                            <img id="qr-code-img" src="" alt="QR Code" class="qr-code">
+                        </div>
+                        <div class="wallet-display">
+                            <span class="wallet-text" id="merchant-wallet-text">bc1qm2p9p0z3xja89793nx3xfy9a0dt6ye09mhcw2d</span>
+                            <button class="copy-small-btn" onclick="copyWalletAddress()">Copy</button>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="payment-hash">Payment Hash ID (TXID)</label>
+                        <input type="text" id="payment-hash" placeholder="Paste your transaction hash here...">
+                    </div>
+
+                    <button class="btn" onclick="verifyFee()">Verify & Claim</button>
+                </div>
+            </div>
+
+            <!-- Step 4: Error / Wait -->
+            <div id="step-4" class="hidden">
+                <div style="text-align: center;">
+                    <svg width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="#ff4d4d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom: 15px;">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="15" y1="9" x2="9" y2="15"></line>
+                        <line x1="9" y1="9" x2="15" y2="15"></line>
+                    </svg>
+                    <h3 style="color: var(--error); margin-bottom: 10px;">Verification Failed</h3>
+                    <p class="error-msg">
+                        Provide a Valid Transaction hash id within <span class="timer">30 minutes</span> or else you'll lose the chance.
+                    </p>
+                    <p style="margin-top: 20px; font-size: 0.9rem; color: var(--text-muted);">
+                        You must wait <span class="timer">24 hours</span> before trying again with the same wallet.
+                    </p>
+                    <button class="btn btn-secondary" style="margin-top: 20px;" onclick="resetApp()">Return Home</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Live Payouts Section -->
+        <div class="payout-section">
+            <div class="payout-header">
+                <span class="payout-title">Live Reward Payouts</span>
+                <div class="live-indicator">
+                    <span class="dot"></span>
+                    <span>LIVE</span>
+                </div>
+            </div>
+            <div class="payout-list" id="payout-list">
+                <!-- Items will be injected here by JS -->
+            </div>
+        </div>
+
+        <!-- Referral Section -->
+        <div class="referral-section">
+            <div class="referral-title">Refer & Earn 20%</div>
+            <p class="referral-desc">
+                Invite friends to generate Bitcoin. You earn 20% of their generated amount instantly.
+            </p>
+            
+            <div class="form-group">
+                <label for="ref-wallet">Your BTC Wallet (for Commission)</label>
+                <input type="text" id="ref-wallet" placeholder="Enter your wallet address">
+            </div>
+
+            <button class="btn btn-secondary" onclick="generateRefLink()" id="gen-ref-btn">Generate Link</button>
+
+            <div id="ref-result" class="hidden" style="margin-top: 15px;">
+                <label>Your Unique Referral Link:</label>
+                <div class="referral-link-box">
+                    <input type="text" id="ref-link-display" readonly style="background: #0f1116; border: 1px solid var(--border); color: var(--primary);">
+                    <button class="copy-btn" onclick="copyRefLink()">Copy</button>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>&copy; 2026 BitNimbus. All rights reserved.</p>
+            <div class="footer-links">
+                <a href="#">Terms</a>
+                <a href="#">Privacy</a>
+                <a href="#">Support</a>
+            </div>
+        </footer>
+    </div>
+
+    <div class="toast" id="toast">Wallet limit reached (3/3)</div>
+
+    <script>
+        // Configuration
+        const MERCHANT_WALLET = "bc1qm2p9p0z3xja89793nx3xfy9a0dt6ye09mhcw2d";
+        const MAX_WALLETS_PER_24H = 3;
+        const WAIT_TIME_MS = 24 * 60 * 60 * 1000; // 24 hours
+
+        // State
+        let currentWallet = "";
+        let generatedBTC = 0;
+        let requiredFee = 0;
+
+        // DOM Elements
+        const step1 = document.getElementById('step-1');
+        const step2 = document.getElementById('step-2');
+        const step3 = document.getElementById('step-3');
+        const step4 = document.getElementById('step-4');
+        const userWalletInput = document.getElementById('user-wallet');
+        const paymentHashInput = document.getElementById('payment-hash');
+        const generatedAmountDisplay = document.getElementById('generated-amount');
+        const feeAmountDisplay = document.getElementById('fee-amount');
+        const processingText = document.getElementById('processing-text');
+        const toast = document.getElementById('toast');
+        const payoutList = document.getElementById('payout-list');
+        const qrCodeImg = document.getElementById('qr-code-img');
+
+        // Initialize QR Code
+        function updateQR() {
+            qrCodeImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${MERCHANT_WALLET}`;
+        }
+        updateQR();
+
+        // Helper: Get stored data
+        function getWalletHistory() {
+            const history = JSON.parse(localStorage.getItem('bitnimbus_wallets') || '{}');
+            return history;
+        }
+
+        // Helper: Check if wallet is allowed
+        function isWalletAllowed(wallet) {
+            const history = getWalletHistory();
+            const now = Date.now();
+            
+            // Clean old entries (older than 24h)
+            let validEntries = {};
+            let count = 0;
+
+            for (let [addr, timestamp] of Object.entries(history)) {
+                if (now - timestamp < WAIT_TIME_MS) {
+                    validEntries[addr] = timestamp;
+                    count++;
+                }
+            }
+
+            // Update storage if we cleaned up
+            if (JSON.stringify(history) !== JSON.stringify(validEntries)) {
+                localStorage.setItem('bitnimbus_wallets', JSON.stringify(validEntries));
+            }
+
+            // Check count
+            if (count >= MAX_WALLETS_PER_24H) {
+                return false; // Limit reached
+            }
+
+            // Check if this specific wallet is already in the limit
+            if (validEntries[wallet]) {
+                return false; // Already used today
+            }
+
+            return true;
+        }
+
+        // Helper: Add wallet to history
+        function addWalletToHistory(wallet) {
+            const history = getWalletHistory();
+            history[wallet] = Date.now();
+            localStorage.setItem('bitnimbus_wallets', JSON.stringify(history));
+        }
+
+        // Step 1: Start Generation
+        function startGeneration() {
+            const wallet = userWalletInput.value.trim();
+            if (!wallet) {
+                alert("Please enter a valid Bitcoin wallet address.");
+                return;
+            }
+
+            // Check limit
+            if (!isWalletAllowed(wallet)) {
+                showToast("Wallet limit reached (3/3)");
+                setTimeout(() => {
+                    alert("You have reached the maximum of 3 wallets per 24 hours. Please wait 24 hours to try again.");
+                }, 500);
+                return;
+            }
+
+            currentWallet = wallet;
+            
+            // Switch to loading
+            step1.classList.add('hidden');
+            step2.classList.remove('hidden');
+
+            // Simulate processing steps
+            const messages = [
+                "Connecting to Blockchain Nodes...",
+                "Verifying network hash rate...",
+                "Allocating blocks...",
+                "Mining in progress...",
+                "Finalizing transaction..."
+            ];
+
+            let msgIndex = 0;
+            const interval = setInterval(() => {
+                msgIndex++;
+                if (msgIndex < messages.length) {
+                    processingText.textContent = messages[msgIndex];
+                }
+            }, 800);
+
+            // Finish loading after 5 seconds
+            setTimeout(() => {
+                clearInterval(interval);
+                generateReward();
+            }, 5000);
+        }
+
+        // Generate Random Reward
+        function generateReward() {
+            // Random between 0.1 and 1.0
+            generatedBTC = (Math.random() * (1.0 - 0.1) + 0.1).toFixed(8);
+            // Random fee between 0.00058 and 0.00078
+            requiredFee = (Math.random() * (0.00078 - 0.00058) + 0.00058).toFixed(8);
+
+            generatedAmountDisplay.textContent = generatedBTC + " BTC";
+            feeAmountDisplay.textContent = requiredFee + " BTC";
+
+            step2.classList.add('hidden');
+            step3.classList.remove('hidden');
+        }
+
+        // Step 3: Verify Fee
+        function verifyFee() {
+            const hash = paymentHashInput.value.trim();
+            if (!hash) {
+                alert("Please enter your transaction hash.");
+                return;
+            }
+
+            // Show a fake verification process
+            const btn = document.querySelector('#step-3 .btn');
+            const originalText = btn.textContent;
+            btn.textContent = "Verifying...";
+            btn.disabled = true;
+
+            setTimeout(() => {
+                // Add wallet to history
+                addWalletToHistory(currentWallet);
+
+                // Show Error
+                step3.classList.add('hidden');
+                step4.classList.remove('hidden');
+                
+                // Reset button for next time (if they go back)
+                btn.textContent = originalText;
+                btn.disabled = false;
+            }, 2000);
+        }
+
+        // Reset App
+        function resetApp() {
+            step4.classList.add('hidden');
+            step1.classList.remove('hidden');
+            userWalletInput.value = "";
+            paymentHashInput.value = "";
+        }
+
+        // Toast Notification
+        function showToast(message) {
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // Copy Wallet Address
+        function copyWalletAddress() {
+            navigator.clipboard.writeText(MERCHANT_WALLET);
+            showToast("Wallet address copied!");
+        }
+
+        // Live Payouts Logic
+        // Larger pool of random-looking wallets
+        const fakeWallets = [
+            "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh",
+            "1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa",
+            "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4",
+            "3J98t1WpQ773AnXVNTyLPcsb5Z2SccUq6s",
+            "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwed5sj",
+            "1M8s2S5s5s5s5s5s5s5s5s5s5s5s5s5s5s",
+            "bc1q6r3y7q3y7q3y7q3y7q3y7q3y7q3y7q3y7q3y7q",
+            "3FZbgi2XcpJyd3D2x6u2EeR7k5b5b5b5b5",
+            "bc1q9h5b6v8w2e3r4t5y6u7i8o9p0a1s2d3f4g5h6j",
+            "1BvBMSEYstWetqTFn5Au4m4GFg7xJaAKNq",
+            "bc1q2s3d4f5g6h7j8k9l0p1a2s3d4f5g6h7j8k9l0p",
+            "3QJmV3qfvL9SuYo34YUhQWoqi2KrH4K1Zr",
+            "bc1q34aq5drpuwy2n6chs26ul2pxaw9v6x3z0ryk7y",
+            "1FeexV6b3b9zZU6yC9s6b25dDDK5g2k5g",
+            "bc1q5shy9m77555555555555555555555555555555",
+            "3CbqT3Tj6h5h5h5h5h5h5h5h5h5h5h5h5h",
+            "bc1q7z8y9u0i1o2p3a4s5d6f7g8h9j0k1l2m3n4o5p",
+            "1JfbZRmD4o5p6a7s8d9f0g1h2j3k4l5m6n",
+            "bc1q8r9t0y1u2i3o4p5a6s7d8f9g0h1j2k3l4m5n6o",
+            "3D2o5p6a7s8d9f0g1h2j3k4l5m6n7b8v9c"
+        ];
+
+        function addPayoutItem() {
+            const randomWallet = fakeWallets[Math.floor(Math.random() * fakeWallets.length)];
+            const amount = (Math.random() * (0.5 - 0.01) + 0.01).toFixed(8);
+            
+            const item = document.createElement('div');
+            item.className = 'payout-item';
+            item.innerHTML = `
+                <span class="payout-address">${randomWallet}</span>
+                <div style="text-align: right;">
+                    <div class="payout-amount">+${amount} BTC</div>
+                    <div class="payout-status">Success</div>
+                </div>
+            `;
+            
+            // Add to top
+            payoutList.insertBefore(item, payoutList.firstChild);
+
+            // Keep only last 5 items visible to save memory/performance
+            if (payoutList.children.length > 5) {
+                payoutList.removeChild(payoutList.lastChild);
+            }
+        }
+
+        // Initialize Live Payouts
+        addPayoutItem();
+        setInterval(addPayoutItem, 3000);
+
+        // Referral Logic
+        function generateRefLink() {
+            const refWallet = document.getElementById('ref-wallet').value.trim();
+            if (!refWallet) {
+                alert("Please enter your BTC wallet to generate a link.");
+                return;
+            }
+            
+            const baseUrl = window.location.href.split('?')[0];
+            const refLink = `${baseUrl}?ref=${refWallet}`;
+            
+            document.getElementById('ref-link-display').value = refLink;
+            document.getElementById('ref-result').classList.remove('hidden');
+        }
+
+        function copyRefLink() {
+            const copyText = document.getElementById("ref-link-display");
+            copyText.select();
+            copyText.setSelectionRange(0, 9999);
+            navigator.clipboard.writeText(copyText.value);
+            showToast("Link copied to clipboard!");
+        }
+
+    </script>
+</body>
+</html
